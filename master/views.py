@@ -9,10 +9,12 @@ from project.models import *
 from django.conf import settings
 import json
 
+
 class Dashboard(TemplateView):
     template_name = 'master/dashboard.html'
     def get(self, request, *args, **kwargs):
         return self.render_to_response(self.get_context_data())
+
 
 class Sidebar(View):
     def get(self, request, *args, **kwargs):

@@ -26,7 +26,7 @@ class Home(TemplateView):
         startIndex = (int(start)-1) * int(length)
         endIndex = startIndex + int(length)
         Link = kwargs.get('Link', None)
-
+        
         rates = request.GET.get('rates', '')
         min_rate, max_rate = rates.split(',') if rates else (0, 10)
 
@@ -45,12 +45,12 @@ class Home(TemplateView):
                 Link = " ".join(linkList)
                 parent = Posts.objects.filter(name=Link,status=1).first()
                 Link = parent.id
+        print(Link)
         if search:
             data = Posts.objects.filter(query,Q(parent=Link),Q(release_date__year__gte=start_year),Q(release_date__year__lte=end_year),rate__range=(min_rate, max_rate),name__icontains=search,status=1)[startIndex:endIndex]
             totalLen = Posts.objects.filter(query,Q(parent=Link),Q(release_date__year__gte=start_year),Q(release_date__year__lte=end_year),rate__range=(min_rate, max_rate),name__icontains=search,status=1).count()
         
         else:
-            print(Link,start_year,end_year,min_rate, max_rate)
             data = Posts.objects.filter(query,Q(parent=Link),Q(release_date__year__gte=start_year),Q(release_date__year__lte=end_year),rate__range=(min_rate, max_rate),status=1)[startIndex:endIndex]
             totalLen = Posts.objects.filter(query,Q(parent=Link),Q(release_date__year__gte=start_year),Q(release_date__year__lte=end_year),rate__range=(min_rate, max_rate),status=1).count()
            
@@ -98,7 +98,50 @@ class Signup(TemplateView):
         data = json.loads(request.body.decode('utf-8'))
         return JsonResponse({'message': 'POST received', 'data': data})
     
+class Category(TemplateView):
+    template_name = 'project/home.html'
+    def get(self, request, *args, **kwargs):
+        return self.render_to_response(self.get_context_data())
 
+    def post(self, request, *args, **kwargs):
+        data = json.loads(request.body.decode('utf-8'))
+        start = data.get('start')
+        length = data.get('length')
+        search = data.get('search')
+        startIndex = (int(start)-1) * int(length)
+        endIndex = startIndex + int(length)
+        params  = kwargs.get('params')
+        categories = params.replace("/", " ").split()
+        query = Q()
+
+        for word in categories:
+            query &= Q(menu__icontains=word)
+        if search :
+                data = Posts.objects.filter(query,parent=None,name__icontains=search,status=1)[startIndex:endIndex].all()
+                totalLen = Posts.objects.filter(query,parent=None,name__icontains=search,status=1).count()
+        
+        else:
+                data = Posts.objects.filter(query,parent=None,status=1)[startIndex:endIndex].all()
+                totalLen = Posts.objects.filter(query,parent=None,status=1).count()
+        
+        listData = []
+        for i in data:
+                post = {
+                    "id":i.id,
+                    "name":i.name,
+                    "image":i.image,
+                    "rate":i.rate,
+                    "type":i.type
+                }     
+                listData.append(post)
+        
+        return JsonResponse({
+        "success": True,
+        "iTotalRecords":totalLen,
+        "iTotalDisplayRecords":totalLen,
+        "aaData":listData
+        }, status=200)      
+        
     
 class Menubar(View):
 
